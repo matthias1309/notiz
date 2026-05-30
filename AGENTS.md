@@ -91,7 +91,7 @@ src/
 uberspace web domain add matt-maxx.de
 uberspace tools version use node 22
 git clone git@github.com:matthias1309/notiz.git ~/notes-app
-cd ~/notes-app && npm install && npm run build && mkdir -p data && npm run db:migrate
+cd ~/notes-app && npm install --build-from-source && npm run build && mkdir -p data && npm run db:migrate
 ```
 
 #### Daemon einrichten (`~/etc/services.d/notes.ini`)

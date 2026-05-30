@@ -1,8 +1,12 @@
-const Database = require("better-sqlite3");
-const { drizzle } = require("drizzle-orm/better-sqlite3");
+const initSqlJs = require("sql.js");
+const { drizzle } = require("drizzle-orm/sql-js");
 const { sqliteTable, text, integer } = require("drizzle-orm/sqlite-core");
 
-module.exports = function createMockDb() {
+let SQL = null;
+let initPromise = initSqlJs().then((s) => { SQL = s; });
+
+module.exports = async function createMockDb() {
+  if (!SQL) await initPromise;
   const pages = sqliteTable("pages", {
     id: text("id").primaryKey(),
     title: text("title").notNull().default("Untitled"),
@@ -23,11 +27,10 @@ module.exports = function createMockDb() {
     updatedAt: text("updated_at").notNull(),
   });
 
-  const sqlite = new Database(":memory:");
-  sqlite.pragma("journal_mode = WAL");
-  sqlite.pragma("foreign_keys = ON");
+  const sqlite = new SQL.Database();
+  sqlite.run("PRAGMA foreign_keys = ON");
 
-  sqlite.exec(`
+  sqlite.run(`
     CREATE TABLE IF NOT EXISTS pages (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL DEFAULT 'Untitled',
@@ -37,6 +40,8 @@ module.exports = function createMockDb() {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+  `);
+  sqlite.run(`
     CREATE TABLE IF NOT EXISTS blocks (
       id TEXT PRIMARY KEY,
       page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
@@ -48,5 +53,10 @@ module.exports = function createMockDb() {
     );
   `);
 
-  return { db: drizzle(sqlite, { schema: { pages, blocks } }), schema: { pages, blocks } };
+  return {
+    db: drizzle(sqlite, { schema: { pages, blocks } }),
+    schema: { pages, blocks },
+    ensureDb: async () => {},
+    saveDb: () => {},
+  };
 };

@@ -1,9 +1,12 @@
+export const dynamic = "force-dynamic";
+
 import { NextRequest, NextResponse } from "next/server";
-import { db, schema } from "@/db";
+import { db, schema, ensureDb, saveDb } from "@/db";
 import { nanoid } from "nanoid";
 import { DEFAULT_BLOCK_CONTENT } from "@/lib/constants";
 
 export async function POST(request: NextRequest) {
+  await ensureDb();
   const body = await request.json();
   const now = new Date().toISOString();
   const id = nanoid();
@@ -19,5 +22,6 @@ export async function POST(request: NextRequest) {
   };
 
   db.insert(schema.blocks).values(block).run();
+  saveDb();
   return NextResponse.json(block, { status: 201 });
 }

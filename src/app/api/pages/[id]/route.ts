@@ -1,11 +1,15 @@
+export const dynamic = "force-dynamic";
+
 import { NextRequest, NextResponse } from "next/server";
-import { db, schema } from "@/db";
+import { db, schema, ensureDb, saveDb } from "@/db";
 import { eq } from "drizzle-orm";
 
 export async function GET(
   _request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  await ensureDb();
+
   const page = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
 
   if (!page) {
@@ -26,6 +30,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  await ensureDb();
   const body = await request.json();
   const existing = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
 
@@ -39,6 +44,7 @@ export async function PUT(
   if (body.icon !== undefined) updates.icon = body.icon;
 
   db.update(schema.pages).set(updates).where(eq(schema.pages.id, params.id)).run();
+  saveDb();
 
   const updated = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
   return NextResponse.json(updated);
@@ -48,6 +54,8 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  await ensureDb();
+
   const existing = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
 
   if (!existing) {
@@ -55,5 +63,6 @@ export async function DELETE(
   }
 
   db.delete(schema.pages).where(eq(schema.pages.id, params.id)).run();
+  saveDb();
   return NextResponse.json({ success: true });
 }

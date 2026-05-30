@@ -3,14 +3,6 @@ import { createTestDb } from "../test-utils";
 import { eq, like } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-// Jeder Test ist in sich abgeschlossen (eigenes Setup, eigene IDs).
-// getestete Anforderung steht im it("...")-String
-
-function testDb() {
-  const { db, schema } = createTestDb();
-  return { db, schema };
-}
-
 function t() {
   return new Date().toISOString();
 }
@@ -18,8 +10,8 @@ function t() {
 // ─── PAGES ───
 
 describe("Pages", () => {
-  it("R1: Eine Page muss mit Titel, ID und Timestamps anlegbar sein", () => {
-    const { db, schema } = testDb();
+  it("R1: Eine Page muss mit Titel, ID und Timestamps anlegbar sein", async () => {
+    const { db, schema } = await createTestDb();
     const id = nanoid();
     const now = t();
 
@@ -33,8 +25,8 @@ describe("Pages", () => {
     expect(page!.createdAt).toBe(now);
   });
 
-  it("R2: Eine Page muss einer anderen Page als Kind untergeordnet werden können (parentId)", () => {
-    const { db, schema } = testDb();
+  it("R2: Eine Page muss einer anderen Page als Kind untergeordnet werden können (parentId)", async () => {
+    const { db, schema } = await createTestDb();
     const parentId = nanoid();
     const childId = nanoid();
     const now = t();
@@ -50,8 +42,8 @@ describe("Pages", () => {
     expect(child!.parentId).toBe(parentId);
   });
 
-  it("R3: Alle Pages müssen sortiert nach order abrufbar sein", () => {
-    const { db, schema } = testDb();
+  it("R3: Alle Pages müssen sortiert nach order abrufbar sein", async () => {
+    const { db, schema } = await createTestDb();
     const now = t();
     const ids = [nanoid(), nanoid(), nanoid()];
 
@@ -61,7 +53,6 @@ describe("Pages", () => {
         .run();
     });
 
-    // Einen Eintrag mit order=2 zwischen 0 und 1 schieben
     db.update(schema.pages)
       .set({ order: 1 })
       .where(eq(schema.pages.id, ids[2]))
@@ -74,8 +65,8 @@ describe("Pages", () => {
     }
   });
 
-  it("R4: Der Titel einer Page muss aktualisierbar sein", () => {
-    const { db, schema } = testDb();
+  it("R4: Der Titel einer Page muss aktualisierbar sein", async () => {
+    const { db, schema } = await createTestDb();
     const id = nanoid();
     const now = t();
 
@@ -92,8 +83,8 @@ describe("Pages", () => {
     expect(page!.title).toBe("New");
   });
 
-  it("R5: Beim Löschen einer Page müssen alle zugehörigen Blocks gelöscht werden (ON DELETE CASCADE)", () => {
-    const { db, schema } = testDb();
+  it("R5: Beim Löschen einer Page müssen alle zugehörigen Blocks gelöscht werden (ON DELETE CASCADE)", async () => {
+    const { db, schema } = await createTestDb();
     const pageId = nanoid();
     const blockId = nanoid();
     const now = t();
@@ -115,8 +106,8 @@ describe("Pages", () => {
 // ─── BLOCKS ───
 
 describe("Blocks", () => {
-  it("R6: Ein Block muss mit Typ und JSON-Content zu einer Page angelegt werden können", () => {
-    const { db, schema } = testDb();
+  it("R6: Ein Block muss mit Typ und JSON-Content zu einer Page angelegt werden können", async () => {
+    const { db, schema } = await createTestDb();
     const pageId = nanoid();
     const blockId = nanoid();
     const now = t();
@@ -141,8 +132,8 @@ describe("Blocks", () => {
     expect(block!.pageId).toBe(pageId);
   });
 
-  it("R7: Der JSON-Content eines Blocks muss aktualisierbar sein", () => {
-    const { db, schema } = testDb();
+  it("R7: Der JSON-Content eines Blocks muss aktualisierbar sein", async () => {
+    const { db, schema } = await createTestDb();
     const pageId = nanoid();
     const blockId = nanoid();
     const now = t();
@@ -164,8 +155,8 @@ describe("Blocks", () => {
     expect(JSON.parse(block!.content).content[0].content[0].text).toBe("Hi");
   });
 
-  it("R8: Blocks einer Page müssen sortiert nach order abrufbar sein", () => {
-    const { db, schema } = testDb();
+  it("R8: Blocks einer Page müssen sortiert nach order abrufbar sein", async () => {
+    const { db, schema } = await createTestDb();
     const pageId = nanoid();
     const now = t();
 
@@ -191,8 +182,8 @@ describe("Blocks", () => {
     expect(blocks[1].order).toBe(1);
   });
 
-  it("R9: Ein Block muss gelöscht werden können", () => {
-    const { db, schema } = testDb();
+  it("R9: Ein Block muss gelöscht werden können", async () => {
+    const { db, schema } = await createTestDb();
     const pageId = nanoid();
     const blockId = nanoid();
     const now = t();
@@ -213,8 +204,8 @@ describe("Blocks", () => {
 // ─── SEARCH ───
 
 describe("Suche", () => {
-  it("R10: Pages müssen per LIKE-Query über den Titel durchsuchbar sein", () => {
-    const { db, schema } = testDb();
+  it("R10: Pages müssen per LIKE-Query über den Titel durchsuchbar sein", async () => {
+    const { db, schema } = await createTestDb();
     const now = t();
 
     db.insert(schema.pages)

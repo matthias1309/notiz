@@ -1,8 +1,12 @@
+export const dynamic = "force-dynamic";
+
 import { NextRequest, NextResponse } from "next/server";
-import { db, schema } from "@/db";
+import { db, schema, ensureDb } from "@/db";
 import { like, or } from "drizzle-orm";
 
 export async function GET(request: NextRequest) {
+  await ensureDb();
+
   const q = request.nextUrl.searchParams.get("q") || "";
 
   if (!q.trim()) {

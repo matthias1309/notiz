@@ -1,15 +1,19 @@
+export const dynamic = "force-dynamic";
+
 import { NextRequest, NextResponse } from "next/server";
-import { db, schema } from "@/db";
+import { db, schema, ensureDb, saveDb } from "@/db";
 import { nanoid } from "nanoid";
 import { DEFAULT_BLOCK_CONTENT } from "@/lib/constants";
 import { resolveParentId } from "@/lib/db-utils";
 
 export async function GET() {
+  await ensureDb();
   const allPages = db.select().from(schema.pages).orderBy(schema.pages.order).all();
   return NextResponse.json(allPages);
 }
 
 export async function POST(request: NextRequest) {
+  await ensureDb();
   const body = await request.json();
   const now = new Date().toISOString();
   const id = nanoid();
@@ -42,5 +46,6 @@ export async function POST(request: NextRequest) {
     })
     .run();
 
+  saveDb();
   return NextResponse.json(page, { status: 201 });
 }

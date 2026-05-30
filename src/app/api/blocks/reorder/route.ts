@@ -1,8 +1,11 @@
+export const dynamic = "force-dynamic";
+
 import { NextRequest, NextResponse } from "next/server";
-import { db, schema } from "@/db";
+import { db, schema, ensureDb, saveDb } from "@/db";
 import { eq } from "drizzle-orm";
 
 export async function PUT(request: NextRequest) {
+  await ensureDb();
   const body = await request.json();
   const { blocks: reorderedBlocks } = body;
 
@@ -12,14 +15,13 @@ export async function PUT(request: NextRequest) {
 
   const now = new Date().toISOString();
 
-  db.transaction((tx) => {
-    for (const block of reorderedBlocks) {
-      tx.update(schema.blocks)
-        .set({ order: block.order, updatedAt: now })
-        .where(eq(schema.blocks.id, block.id))
-        .run();
-    }
-  });
+  for (const block of reorderedBlocks) {
+    db.update(schema.blocks)
+      .set({ order: block.order, updatedAt: now })
+      .where(eq(schema.blocks.id, block.id))
+      .run();
+  }
 
+  saveDb();
   return NextResponse.json({ success: true });
 }

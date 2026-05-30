@@ -1,5 +1,8 @@
 import { vi, describe, it, expect, beforeAll } from "vitest";
-vi.mock("@/db", () => require("./mock-db.js")());
+vi.mock("@/db", async () => {
+  const { default: createMockDb } = await import("./mock-db.js");
+  return createMockDb();
+});
 
 import { NextRequest } from "next/server";
 const { GET: search } = await import("@/app/api/search/route");
