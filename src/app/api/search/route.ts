@@ -1,0 +1,31 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db, schema } from "@/db";
+import { like, or } from "drizzle-orm";
+
+export async function GET(request: NextRequest) {
+  const q = request.nextUrl.searchParams.get("q") || "";
+
+  if (!q.trim()) {
+    return NextResponse.json({ pages: [], blocks: [] });
+  }
+
+  const searchTerm = `%${q}%`;
+
+  const matchingPages = db
+    .select()
+    .from(schema.pages)
+    .where(like(schema.pages.title, searchTerm))
+    .orderBy(schema.pages.updatedAt)
+    .limit(20)
+    .all();
+
+  const matchingBlocks = db
+    .select()
+    .from(schema.blocks)
+    .where(like(schema.blocks.content, searchTerm))
+    .orderBy(schema.blocks.updatedAt)
+    .limit(20)
+    .all();
+
+  return NextResponse.json({ pages: matchingPages, blocks: matchingBlocks });
+}
