@@ -3,7 +3,7 @@
 ## Stack
 - **Next.js 14** (App Router), **React 18**, **TypeScript**, **TailwindCSS**
 - **TipTap** (ProseMirror) für den Block-Editor
-- **SQLite** via `better-sqlite3`, **Drizzle ORM**
+- **SQLite** via `sql.js` (pure WASM), **Drizzle ORM**
 - **@dnd-kit** für Drag & Drop (Sidebar-Seitenbaum)
 
 ## Commands
@@ -11,6 +11,7 @@
 |---|---|
 | `npm run dev` | Dev-Server starten (localhost:3000) |
 | `npm run build` | Production-Build + TypeCheck |
+| `npm run start` | Production-Server starten (Port via $PORT) |
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | SQLite-Tabellen anlegen (muss vor erstem Start laufen) |
 | `npm run db:studio` | Drizzle Studio (GUI für SQLite) |
@@ -45,8 +46,10 @@ src/
 │       └── SearchDialog.tsx   # ⌘K-Suche
 ├── db/
 │   ├── schema.ts              # Drizzle: pages + blocks Tabellen
-│   ├── index.ts               # DB-Client (better-sqlite3, WAL + foreign_keys)
-│   └── migrate.ts             # DDL für SQLite (manuell ausführen)
+│   ├── index.ts               # DB-Client (sql.js, async init via ensureDb(), persist via saveDb())
+│   ├── migrate.ts             # DDL für SQLite (manuell ausführen)
+│   ├── test-utils.ts          # In-Memory sql.js + Drizzle für Tests
+│   └── __tests__/crud.test.ts # DB-Schreib/Lese-Tests
 └── lib/
     ├── types.ts               # Page, Block Interfaces
     ├── api.ts                 # API-Client-Funktionen (fetch-Wrapper)
@@ -60,12 +63,16 @@ src/
 - WAL-Modus + Foreign Keys aktiviert
 - `npm run db:migrate` muss **vor** erstem `npm run dev` laufen
 - Bei Schema-Änderungen: `drizzle.config.ts` anpassen, dann `npx drizzle-kit generate` + `npm run db:migrate`
+- **sql.js vs better-sqlite3**: sql.js ist reines WASM, kein nativer Compile-Schritt → funktioniert überall (Uberspace, Node 25, etc.). Nachteil: manuelles `saveDb()` nötig, weil in-memory.
+- **Import-Pfad**: `drizzle-orm/sql-js` (mit Bindestrich, nicht `sql.js`)
 
 ### API-Routen sind Server-seitig (Next.js Route Handler)
-- Verwenden `better-sqlite3` synchron — kein `await` nötig
+- Verwenden `sql.js` asynchron via `ensureDb()` + `saveDb()` — `ensureDb()` muss vor jedem ersten Zugriff awaited werden
 - Alle Endpunkte erwarten/generieren ISO-Datumsstrings
 - Pages haben `parentId` (Selbstreferenz) + `order` für Baumstruktur
 - Blocks haben `pageId` (FK → pages, ON DELETE CASCADE) + `order`
+- **Jede Route benötigt `export const dynamic = "force-dynamic"`** (verhindert statisches Prerendering, das sql.js zerstört)
+- **`next.config.mjs`** braucht `experimental: { serverComponentsExternalPackages: ["sql.js"] }` (sonst bundlet Next.js sql.js falsch im Server-Chunk und wirft `TypeError: Cannot set properties of undefined (setting 'exports')`)
 
 ### Editor (TipTap)
 - Slash-Commands via `/`-Taste: Text, H1-H3, Bullet List, Ordered List, Code Block, Quote, Divider
@@ -86,12 +93,17 @@ src/
 
 ### Deployment (Uberspace)
 
+#### SSH-Zugriff (via lokale Config)
+```bash
+ssh mattmaxx   # Host in ~/.ssh/config, Key: ~/.ssh/id_ed25519_uberspace
+```
+
 #### Einmaliges Setup via SSH
 ```bash
 uberspace web domain add matt-maxx.de
 uberspace tools version use node 22
 git clone git@github.com:matthias1309/notiz.git ~/notes-app
-cd ~/notes-app && npm install --build-from-source && npm run build && mkdir -p data && npm run db:migrate
+cd ~/notes-app && npm install && npm run build && mkdir -p data && npm run db:migrate
 ```
 
 #### Daemon einrichten (`~/etc/services.d/notes.ini`)
@@ -111,21 +123,47 @@ stopwaitsecs=10
 supervisorctl reread && supervisorctl update
 ```
 
-#### Web Backend setzen
+#### Web Backend setzen (OHNE --remove-prefix)
 ```bash
-uberspace web backend set /notes --http --port 8500 --remove-prefix
+uberspace web backend set /notes --http --port 8500
 ```
+**Wichtig**: `--remove-prefix` nicht verwenden! Apache leitet `/notes/...` unverändert an Next.js weiter, Next.js kümmert sich via `basePath: "/notes"` selbst um das Prefix.
 
 #### Automatisiertes Deployment
 - GitHub Actions bei `git push` auf `main`
 - rsync Source → `npm install` → `npm run build` → `db:migrate` → `supervisorctl restart notes`
 - Benötigt GitHub Secret `SSH_PRIVATE_KEY`
+- Workflow: `.github/workflows/deploy.yml`
+
+#### Debugging auf dem Server
+```bash
+# App-Logs (Fehler)
+ssh mattmaxx 'supervisorctl tail notes stderr'
+
+# App-Logs (stdout)
+ssh mattmaxx 'supervisorctl tail notes stdout'
+
+# Status prüfen
+ssh mattmaxx 'supervisorctl status'
+
+# App neustarten
+ssh mattmaxx 'supervisorctl restart notes'
+
+# Node-Version prüfen
+ssh mattmaxx 'node --version'
 
 ### Conventions
 - `"use client"` in allen interaktiven Komponenten (Sidebar, Editor, Search)
 - API fetch-Wrapper in `src/lib/api.ts` — keine direkten fetch-Aufrufe in Komponenten
+- Alle API-Pfade in `api.ts` nutzen `const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? ""` als Prefix (wird via `next.config.mjs` env gesetzt, z.B. `/notes`)
 - Keine Server Components (bis auf layout.tsx)
 - Icons: `lucide-react`
+
+### Test-Infrastruktur
+- API-Tests in `src/app/api/__tests__/` nutzen `mock-db.js` (CommonJS, asynchrone Factory)
+- vi.mock-Factory muss `{ db, schema, ensureDb, saveDb }` exportieren
+- DB-Tests in `src/db/__tests__/` nutzen `createTestDb()` aus `test-utils.ts` (In-Memory sql.js)
+- Tests laufen via `npm test` (vitest, CI-Modus)
 
 # Clean Code Guidelines & Coding Standards
 
