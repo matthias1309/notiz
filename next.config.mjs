@@ -2,6 +2,9 @@
 const nextConfig = {
   basePath: "/notes",
   assetPrefix: "/notes",
+  env: {
+    NEXT_PUBLIC_BASE_PATH: "/notes",
+  },
 };
 
 export default nextConfig;
