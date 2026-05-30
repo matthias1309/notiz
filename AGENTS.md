@@ -84,6 +84,43 @@ src/
 - 200ms Debounce
 - Pfeiltasten + Enter-Navigation
 
+### Deployment (Uberspace)
+
+#### Einmaliges Setup via SSH
+```bash
+uberspace web domain add matt-maxx.de
+uberspace tools version use node 22
+git clone git@github.com:matthias1309/notiz.git ~/notes-app
+cd ~/notes-app && npm install && npm run build && mkdir -p data && npm run db:migrate
+```
+
+#### Daemon einrichten (`~/etc/services.d/notes.ini`)
+```ini
+[program:notes]
+directory=/home/mattmaxx/notes-app
+command=npm run start
+autostart=true
+autorestart=true
+environment=NODE_ENV=production,PORT=8500
+startsecs=30
+stopwaitsecs=10
+```
+
+#### Daemon starten
+```bash
+supervisorctl reread && supervisorctl update
+```
+
+#### Web Backend setzen
+```bash
+uberspace web backend set /notes --http --port 8500 --remove-prefix
+```
+
+#### Automatisiertes Deployment
+- GitHub Actions bei `git push` auf `main`
+- rsync Source → `npm install` → `npm run build` → `db:migrate` → `supervisorctl restart notes`
+- Benötigt GitHub Secret `SSH_PRIVATE_KEY`
+
 ### Conventions
 - `"use client"` in allen interaktiven Komponenten (Sidebar, Editor, Search)
 - API fetch-Wrapper in `src/lib/api.ts` — keine direkten fetch-Aufrufe in Komponenten

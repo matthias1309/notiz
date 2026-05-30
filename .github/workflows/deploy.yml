@@ -1,0 +1,34 @@
+name: Deploy to Uberspace
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: rsync source to Uberspace
+        uses: burnett01/rsync-deployments@7.0.1
+        with:
+          switches: -avz --delete --exclude 'node_modules' --exclude '.next' --exclude 'data' --exclude '.git'
+          path: ./
+          remote_path: /home/mattmaxx/notes-app
+          remote_host: giclas.uberspace.de
+          remote_user: mattmaxx
+          remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Install deps & build
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: giclas.uberspace.de
+          username: mattmaxx
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~/notes-app
+            npm install
+            npm run build
+            mkdir -p data
+            npm run db:migrate
+            supervisorctl restart notes

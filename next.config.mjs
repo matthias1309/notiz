@@ -1,4 +1,7 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+const nextConfig = {
+  basePath: "/notes",
+  assetPrefix: "/notes",
+};
 
 export default nextConfig;
