@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, schema } from "@/db";
-import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { DEFAULT_BLOCK_CONTENT } from "@/lib/constants";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     id,
     pageId: body.pageId,
     type: body.type ?? "paragraph",
-    content: body.content ?? '{"type":"doc","content":[{"type":"paragraph"}]}',
+    content: body.content ?? DEFAULT_BLOCK_CONTENT,
     order: body.order ?? 0,
     createdAt: now,
     updatedAt: now,

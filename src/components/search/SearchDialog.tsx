@@ -38,7 +38,9 @@ export default function SearchDialog({ onClose, onSelectPage }: SearchDialogProp
     return () => clearTimeout(timer);
   }, [query]);
 
-  const results: { id: string; label: string; type: "page" | "block"; pageId?: string }[] = [
+  type SearchResult = { id: string; label: string; type: "page" | "block"; pageId?: string };
+
+  const results: SearchResult[] = [
     ...pages.map((p) => ({ id: p.id, label: p.title, type: "page" as const })),
     ...blocks.map((b) => ({
       id: b.id,
@@ -47,6 +49,10 @@ export default function SearchDialog({ onClose, onSelectPage }: SearchDialogProp
       pageId: b.pageId,
     })),
   ];
+
+  function navigateTo(result: SearchResult) {
+    onSelectPage(result.type === "page" ? result.id : result.pageId!);
+  }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -60,9 +66,7 @@ export default function SearchDialog({ onClose, onSelectPage }: SearchDialogProp
     } else if (e.key === "Enter") {
       e.preventDefault();
       const selected = results[selectedIndex];
-      if (selected) {
-        onSelectPage(selected.type === "page" ? selected.id : selected.pageId!);
-      }
+      if (selected) navigateTo(selected);
     }
   };
 
@@ -104,11 +108,7 @@ export default function SearchDialog({ onClose, onSelectPage }: SearchDialogProp
               className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer text-sm ${
                 index === selectedIndex ? "bg-[var(--bg-hover)]" : ""
               }`}
-              onClick={() =>
-                onSelectPage(
-                  result.type === "page" ? result.id : result.pageId!
-                )
-              }
+              onClick={() => navigateTo(result)}
             >
               <FileText size={14} className="text-[var(--text-secondary)] shrink-0" />
               <span className="truncate">

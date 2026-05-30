@@ -10,9 +10,7 @@ import SlashCommand, { SlashCommandItem } from "@/lib/slash-command";
 import FormatToolbar from "./FormatToolbar";
 
 type BlockEditorProps = {
-  pageId: string;
   blocks: Block[];
-  onBlocksChange: (blocks: Block[]) => void;
 };
 
 export default function BlockEditor({ blocks }: BlockEditorProps) {

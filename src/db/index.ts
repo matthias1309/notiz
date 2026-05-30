@@ -3,7 +3,10 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import * as schema from "./schema";
 import path from "path";
 
-const dbPath = path.join(process.cwd(), "data", "notion.db");
+const dbPath = process.env.TEST_DB_PATH
+  ? process.env.TEST_DB_PATH
+  : path.join(process.cwd(), "data", "notion.db");
+
 const sqlite = new Database(dbPath);
 sqlite.pragma("journal_mode = WAL");
 sqlite.pragma("foreign_keys = ON");

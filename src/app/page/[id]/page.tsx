@@ -32,44 +32,27 @@ export default function PageView({ params }: { params: { id: string } }) {
     setPage((prev) => (prev ? { ...prev, title } : prev));
   };
 
-  if (loading) {
-    return (
-      <>
-        <Sidebar activePageId={params.id} onSelectPage={(id) => router.push(`/page/${id}`)} />
-        <main className="flex-1 flex items-center justify-center">
-          <p className="text-[var(--text-secondary)]">Loading...</p>
-        </main>
-      </>
-    );
-  }
-
-  if (!page) {
-    return null;
-  }
-
   return (
     <>
-      <Sidebar
-        activePageId={params.id}
-        onSelectPage={(id) => router.push(`/page/${id}`)}
-      />
+      <Sidebar activePageId={params.id} onSelectPage={(id) => router.push(`/page/${id}`)} />
       <main className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-4 pt-8">
-          {page.icon && <span className="text-3xl mb-2 block">{page.icon}</span>}
-          <input
-            type="text"
-            defaultValue={page.title}
-            onBlur={(e) => handleTitleChange(e.target.value)}
-            className="w-full text-3xl font-bold outline-none bg-transparent mb-4"
-            placeholder="Untitled"
-          />
-        </div>
-        <BlockEditor
-          key={page.id}
-          pageId={page.id}
-          blocks={blocks}
-          onBlocksChange={setBlocks}
-        />
+        {loading ? (
+          <div className="h-full flex items-center justify-center">
+            <p className="text-[var(--text-secondary)]">Loading...</p>
+          </div>
+        ) : page ? (
+          <div className="max-w-3xl mx-auto px-4 pt-8">
+            {page.icon && <span className="text-3xl mb-2 block">{page.icon}</span>}
+            <input
+              type="text"
+              defaultValue={page.title}
+              onBlur={(e) => handleTitleChange(e.target.value)}
+              className="w-full text-3xl font-bold outline-none bg-transparent mb-4"
+              placeholder="Untitled"
+            />
+            <BlockEditor key={page.id} blocks={blocks} />
+          </div>
+        ) : null}
       </main>
     </>
   );

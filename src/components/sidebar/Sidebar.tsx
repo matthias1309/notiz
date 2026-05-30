@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -29,14 +29,9 @@ export default function Sidebar({ activePageId, onSelectPage }: SidebarProps) {
   const [pages, setPages] = useState<Page[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const loadPages = useCallback(async () => {
-    const data = await fetchPages();
-    setPages(data);
-  }, []);
-
   useEffect(() => {
-    loadPages();
-  }, [loadPages]);
+    fetchPages().then(setPages);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -90,12 +85,11 @@ export default function Sidebar({ activePageId, onSelectPage }: SidebarProps) {
       })
     );
 
-    for (let i = 0; i < reordered.length; i++) {
-      await movePage(reordered[i].id, {
-        parentId: activePage.parentId,
-        order: i,
-      });
-    }
+    await Promise.all(
+      reordered.map((p, i) =>
+        movePage(p.id, { parentId: activePage.parentId, order: i })
+      )
+    );
   };
 
   return (

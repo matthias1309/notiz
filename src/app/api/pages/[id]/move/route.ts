@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
+import { resolveParentId } from "@/lib/db-utils";
 
 export async function PUT(
   request: NextRequest,
@@ -13,14 +14,7 @@ export async function PUT(
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
   }
 
-  let parentId: string | null = body.parentId ?? null;
-
-  if (parentId) {
-    const parent = db.select().from(schema.pages).where(eq(schema.pages.id, parentId)).get();
-    if (!parent) {
-      parentId = null;
-    }
-  }
+  const parentId = resolveParentId(body.parentId ?? null);
 
   db.update(schema.pages)
     .set({

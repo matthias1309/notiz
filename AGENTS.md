@@ -14,6 +14,8 @@
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | SQLite-Tabellen anlegen (muss vor erstem Start laufen) |
 | `npm run db:studio` | Drizzle Studio (GUI für SQLite) |
+| `npm test` | Vitest (CI-Modus, einmalig) |
+| `npm run test:watch` | Vitest (Watch-Modus) |
 
 ## Architektur
 
@@ -87,3 +89,47 @@ src/
 - API fetch-Wrapper in `src/lib/api.ts` — keine direkten fetch-Aufrufe in Komponenten
 - Keine Server Components (bis auf layout.tsx)
 - Icons: `lucide-react`
+
+# Clean Code Guidelines & Coding Standards
+
+Dieses Projekt folgt den Clean-Code-Prinzipien. Bitte halte dich bei Code-Vorschlägen, Refactorings und neuen Features an die folgenden Regeln:
+
+## 1. Grundprinzipien
+- **KISS (Keep It Simple, Stupid):** Wähle die einfachste Lösung. Vermeide Über-Engineering.
+- **DRY (Don’t Repeat Yourself):** Keine Logik-Duplikate. Abstrahiere wiederkehrende Muster.
+- **YAGNI (You Ain’t Gonna Need It):** Implementiere keine Features "auf Vorrat".
+- **Boy Scout Rule:** Hinterlasse den Code sauberer, als du ihn vorgefunden hast.
+
+## 2. Benennung (Naming)
+- **Aussagekraft:** Namen müssen den Zweck erfüllen (`elapsedTimeInDays` statt `d`).
+- **Aussprechbar & Suchbar:** Vermeide kryptische Abkürzungen.
+- **Konsistenz:** Nutze projektweite Begriffe (z. B. bleibe bei `getUser` statt mal `fetchUser` oder `retrieveUser` zu mischen).
+- **Domain-Driven:** Nutze Begriffe aus der Fachdomäne des Projekts.
+
+## 3. Funktionen & Methoden
+- **Single Responsibility Principle (SRP):** Eine Funktion erledigt genau EINE Aufgabe.
+- **Kürze:** Funktionen sollten kurz und linear lesbar sein.
+- **Argumente:** Minimiere die Anzahl der Parameter (ideal 0-2). Nutze Objekte für viele Parameter.
+- **Keine Seiteneffekte:** Funktionen sollten keine versteckten Änderungen an globalen Zuständen vornehmen.
+- **Command-Query-Separation:** Eine Funktion ändert entweder einen Zustand ODER gibt einen Wert zurück, aber nicht beides.
+
+## 4. Kommentare & Dokumentation
+- **Self-Documenting Code:** Der Code sollte so klar sein, dass Kommentare (das "Was") überflüssig sind.
+- **Warum, nicht Wie:** Kommentare erklären nur komplexe Hintergründe oder Design-Entscheidungen, die nicht aus dem Code ersichtlich sind.
+- **Kein "Dead Code":** Auskommentierter Code wird sofort gelöscht (dafür gibt es Git).
+
+## 5. Architektur & Design (SOLID)
+- **S**ingle Responsibility: Jede Klasse hat nur einen Verantwortungsbereich.
+- **O**pen/Closed: Module sind offen für Erweiterung, aber geschlossen für Modifikation.
+- **L**iskov Substitution: Unterklassen müssen ihre Basisklassen ohne Fehler ersetzen können.
+- **I**nterface Segregation: Nutze viele spezifische Interfaces statt eines großen "Gott-Interfaces".
+- **D**ependency Inversion: Injektiere Abhängigkeiten; hänge von Abstraktionen ab, nicht von Details.
+
+## 6. Fehlerbehandlung
+- **Exceptions statt Error-Codes:** Nutze das Exception-Handling der Sprache.
+- **Fail Fast:** Prüfe Vorbedingungen frühzeitig und wirf Fehler sofort.
+- **Null-Checks vermeiden:** Nutze optionale Typen oder leere Kollektionen statt `null`.
+
+## 7. Testing
+- **FIRST-Prinzip:** Tests müssen Fast, Independent, Repeatable, Self-Validating und Timely sein.
+- **Lesbarkeit:** Tests dienen als Dokumentation der Anforderungen.

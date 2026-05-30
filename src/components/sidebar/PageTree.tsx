@@ -11,30 +11,6 @@ type PageTreeProps = {
   onDelete: (id: string) => void;
 };
 
-function buildTree(pages: Page[]): Page[] {
-  const map = new Map<string, Page>();
-  const roots: Page[] = [];
-
-  for (const page of pages) {
-    map.set(page.id, { ...page });
-  }
-
-  for (const page of pages) {
-    if (page.parentId && map.has(page.parentId)) {
-      continue;
-    }
-    roots.push(page);
-  }
-
-  return roots.sort((a, b) => a.order - b.order);
-}
-
-function getChildren(pages: Page[], parentId: string | null): Page[] {
-  return pages
-    .filter((p) => p.parentId === parentId)
-    .sort((a, b) => a.order - b.order);
-}
-
 function renderTree(
   pages: Page[],
   parentId: string | null,
@@ -44,7 +20,9 @@ function renderTree(
   onAddChild: (parentId: string) => void,
   onDelete: (id: string) => void
 ) {
-  const children = getChildren(pages, parentId);
+  const children = pages
+    .filter((p) => p.parentId === parentId)
+    .sort((a, b) => a.order - b.order);
 
   return children.map((page) => (
     <div key={page.id}>

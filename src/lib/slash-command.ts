@@ -1,4 +1,4 @@
-import { Extension } from "@tiptap/core";
+import { Extension, Range } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 
@@ -6,10 +6,27 @@ export type SlashCommandItem = {
   title: string;
   description: string;
   icon: string;
-  command: (props: { editor: import("@tiptap/core").Editor; range: import("@tiptap/core").Range }) => void;
+  command: (props: { editor: import("@tiptap/core").Editor; range: Range }) => void;
 };
 
 export const slashCommandPluginKey = new PluginKey("slash-command");
+
+function createItemEl(item: SlashCommandItem, index: number): HTMLDivElement {
+  const el = document.createElement("div");
+  el.className = `slash-menu-item ${index === 0 ? "is-selected" : ""}`;
+  el.innerHTML = `<span>${item.icon}</span><span><strong>${item.title}</strong><br/><small>${item.description}</small></span>`;
+  return el;
+}
+
+function moveSelection(dom: HTMLDivElement, direction: 1 | -1) {
+  const selected = dom.querySelector(".is-selected");
+  const allItems = dom.querySelectorAll(".slash-menu-item");
+  const current = Array.from(allItems).indexOf(selected as Element);
+  const next = direction === 1
+    ? Math.min(current + 1, allItems.length - 1)
+    : Math.max(current - 1, 0);
+  allItems.forEach((el, i) => el.classList.toggle("is-selected", i === next));
+}
 
 const SlashCommand = Extension.create<{ items: SlashCommandItem[] }>({
   name: "slash-command",
@@ -34,63 +51,46 @@ const SlashCommand = Extension.create<{ items: SlashCommandItem[] }>({
         },
         render: () => {
           let dom: HTMLDivElement | null = null;
-          let items: SlashCommandItem[] = [];
+
+          function renderItems(props: { editor: import("@tiptap/core").Editor; range: Range; items: SlashCommandItem[] }) {
+            if (!dom) return;
+            dom.innerHTML = "";
+
+            props.items.forEach((item, index) => {
+              const el = createItemEl(item, index);
+
+              el.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                item.command({ editor: props.editor, range: props.range });
+              });
+
+              el.addEventListener("mouseenter", () => {
+                dom?.querySelectorAll(".slash-menu-item").forEach((e, i) => {
+                  e.classList.toggle("is-selected", i === index);
+                });
+              });
+
+              dom!.appendChild(el);
+            });
+          }
 
           return {
             onStart: (props) => {
               dom = document.createElement("div");
               dom.className = "slash-menu";
-
-              items = props.items as SlashCommandItem[];
-
-              const updateItems = () => {
-                if (!dom) return;
-                dom.innerHTML = "";
-                items.forEach((item, index) => {
-                  const itemEl = document.createElement("div");
-                  itemEl.className = `slash-menu-item ${index === 0 ? "is-selected" : ""}`;
-                  itemEl.innerHTML = `<span>${item.icon}</span><span><strong>${item.title}</strong><br/><small>${item.description}</small></span>`;
-                  itemEl.addEventListener("mousedown", (e) => {
-                    e.preventDefault();
-                    item.command({ editor: props.editor, range: props.range });
-                  });
-                  itemEl.addEventListener("mouseenter", () => {
-                    dom?.querySelectorAll(".slash-menu-item").forEach((el, i) => {
-                      el.classList.toggle("is-selected", i === index);
-                    });
-                  });
-                  dom!.appendChild(itemEl);
-                });
-              };
-
-              updateItems();
+              renderItems(props);
               document.body.appendChild(dom);
             },
 
             onUpdate: (props) => {
-              items = props.items as SlashCommandItem[];
-              const selectedIndex = 0;
-              if (dom) {
-                dom.innerHTML = "";
-                items.forEach((item, index) => {
-                  const itemEl = document.createElement("div");
-                  itemEl.className = `slash-menu-item ${index === selectedIndex ? "is-selected" : ""}`;
-                  itemEl.innerHTML = `<span>${item.icon}</span><span><strong>${item.title}</strong><br/><small>${item.description}</small></span>`;
-                  itemEl.addEventListener("mousedown", (e) => {
-                    e.preventDefault();
-                    item.command({ editor: props.editor, range: props.range });
-                  });
-                  dom!.appendChild(itemEl);
-                });
-              }
+              if (!dom) return;
+              renderItems(props);
 
-              if (dom) {
-                const { view } = props.editor;
-                const coords = view.coordsAtPos(props.range.from);
-                dom.style.position = "absolute";
-                dom.style.left = `${Math.min(coords.left, window.innerWidth - 220)}px`;
-                dom.style.top = `${coords.bottom + 4}px`;
-              }
+              const { view } = props.editor;
+              const coords = view.coordsAtPos(props.range.from);
+              dom.style.position = "absolute";
+              dom.style.left = `${Math.min(coords.left, window.innerWidth - 220)}px`;
+              dom.style.top = `${coords.bottom + 4}px`;
             },
 
             onExit: () => {
@@ -102,29 +102,18 @@ const SlashCommand = Extension.create<{ items: SlashCommandItem[] }>({
 
             onKeyDown: (props) => {
               if (!dom) return false;
+              const key = props.event.key;
 
-              const selectedEl = dom.querySelector(".is-selected");
-              const allItems = dom.querySelectorAll(".slash-menu-item");
-
-              if (props.event.key === "ArrowDown") {
+              if (key === "ArrowDown" || key === "ArrowUp") {
                 props.event.preventDefault();
-                const currentIndex = Array.from(allItems).indexOf(selectedEl as Element);
-                const nextIndex = Math.min(currentIndex + 1, allItems.length - 1);
-                allItems.forEach((el, i) => el.classList.toggle("is-selected", i === nextIndex));
+                moveSelection(dom, key === "ArrowDown" ? 1 : -1);
                 return true;
               }
 
-              if (props.event.key === "ArrowUp") {
+              if (key === "Enter") {
                 props.event.preventDefault();
-                const currentIndex = Array.from(allItems).indexOf(selectedEl as Element);
-                const prevIndex = Math.max(currentIndex - 1, 0);
-                allItems.forEach((el, i) => el.classList.toggle("is-selected", i === prevIndex));
-                return true;
-              }
-
-              if (props.event.key === "Enter") {
-                props.event.preventDefault();
-                (selectedEl as HTMLElement)?.click();
+                const selected = dom.querySelector(".is-selected") as HTMLElement | null;
+                selected?.click();
                 return true;
               }
 
