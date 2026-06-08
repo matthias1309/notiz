@@ -8,6 +8,12 @@ import { DEFAULT_BLOCK_CONTENT } from "@/lib/constants";
 export async function POST(request: NextRequest) {
   await ensureDb();
   const body = await request.json();
+  if (typeof body.pageId !== "string") {
+    return NextResponse.json({ error: "pageId is required" }, { status: 400 });
+  }
+  if (body.type !== undefined && typeof body.type !== "string") {
+    return NextResponse.json({ error: "type must be a string" }, { status: 400 });
+  }
   const now = new Date().toISOString();
   const id = nanoid();
 

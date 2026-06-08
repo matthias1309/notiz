@@ -6,11 +6,12 @@ import { eq } from "drizzle-orm";
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   await ensureDb();
+  const { id } = await params;
 
-  const page = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
+  const page = db.select().from(schema.pages).where(eq(schema.pages.id, id)).get();
 
   if (!page) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
@@ -19,7 +20,7 @@ export async function GET(
   const pageBlocks = db
     .select()
     .from(schema.blocks)
-    .where(eq(schema.blocks.pageId, params.id))
+    .where(eq(schema.blocks.pageId, id))
     .orderBy(schema.blocks.order)
     .all();
 
@@ -28,11 +29,15 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   await ensureDb();
+  const { id } = await params;
   const body = await request.json();
-  const existing = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
+  if (body.title !== undefined && typeof body.title !== "string") {
+    return NextResponse.json({ error: "title must be a string" }, { status: 400 });
+  }
+  const existing = db.select().from(schema.pages).where(eq(schema.pages.id, id)).get();
 
   if (!existing) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
@@ -43,26 +48,27 @@ export async function PUT(
   if (body.title !== undefined) updates.title = body.title;
   if (body.icon !== undefined) updates.icon = body.icon;
 
-  db.update(schema.pages).set(updates).where(eq(schema.pages.id, params.id)).run();
+  db.update(schema.pages).set(updates).where(eq(schema.pages.id, id)).run();
   saveDb();
 
-  const updated = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
+  const updated = db.select().from(schema.pages).where(eq(schema.pages.id, id)).get();
   return NextResponse.json(updated);
 }
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   await ensureDb();
+  const { id } = await params;
 
-  const existing = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
+  const existing = db.select().from(schema.pages).where(eq(schema.pages.id, id)).get();
 
   if (!existing) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
   }
 
-  db.delete(schema.pages).where(eq(schema.pages.id, params.id)).run();
+  db.delete(schema.pages).where(eq(schema.pages.id, id)).run();
   saveDb();
   return NextResponse.json({ success: true });
 }

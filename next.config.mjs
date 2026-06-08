@@ -5,9 +5,7 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_BASE_PATH: "/notes",
   },
-  experimental: {
-    serverComponentsExternalPackages: ["sql.js"],
-  },
+  serverExternalPackages: ["sql.js"],
 };
 
 export default nextConfig;

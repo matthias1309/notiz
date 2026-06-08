@@ -15,11 +15,14 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   await ensureDb();
   const body = await request.json();
+  if (body.title !== undefined && typeof body.title !== "string") {
+    return NextResponse.json({ error: "title must be a string" }, { status: 400 });
+  }
   const now = new Date().toISOString();
   const id = nanoid();
 
-  const order = body.order ?? 0;
-  const parentId = resolveParentId(body.parentId ?? null);
+  const order = typeof body.order === "number" ? body.order : 0;
+  const parentId = await resolveParentId(body.parentId ?? null);
 
   const page = {
     id,

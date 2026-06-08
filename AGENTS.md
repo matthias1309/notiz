@@ -1,7 +1,7 @@
 # AGENTS.md — Notion-like Notizen App
 
 ## Stack
-- **Next.js 14** (App Router), **React 18**, **TypeScript**, **TailwindCSS**
+- **Next.js 16** (App Router), **React 19**, **TypeScript**, **TailwindCSS**
 - **TipTap** (ProseMirror) für den Block-Editor
 - **SQLite** via `sql.js` (pure WASM), **Drizzle ORM**
 - **@dnd-kit** für Drag & Drop (Sidebar-Seitenbaum)
@@ -52,8 +52,10 @@ src/
 │   └── __tests__/crud.test.ts # DB-Schreib/Lese-Tests
 └── lib/
     ├── types.ts               # Page, Block Interfaces
-    ├── api.ts                 # API-Client-Funktionen (fetch-Wrapper)
-    └── slash-command.ts       # TipTap Slash-Command Extension
+    ├── api.ts                 # API-Client-Funktionen (fetch-Wrapper mit res.ok-Checks)
+    ├── constants.ts           # Default-Block-Content-Konstante
+    ├── db-utils.ts            # resolveParentId (prüft Existenz + ensureDb)
+    └── slash-command.ts       # TipTap Slash-Command Extension ("use client")
 ```
 
 ## Wichtige Details

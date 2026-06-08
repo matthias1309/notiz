@@ -1,3 +1,5 @@
+"use client";
+
 import { Extension, Range } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";

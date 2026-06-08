@@ -1,30 +1,31 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { fetchPage, updatePage } from "@/lib/api";
 import { Page, Block } from "@/lib/types";
 import Sidebar from "@/components/sidebar/Sidebar";
 import BlockEditor from "@/components/editor/BlockEditor";
 
-export default function PageView({ params }: { params: { id: string } }) {
+export default function PageView({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const router = useRouter();
   const [page, setPage] = useState<Page | null>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    fetchPage(params.id)
+    fetchPage(id)
       .then((data) => {
         setPage(data.page);
         setBlocks(data.blocks);
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error("Failed to fetch page:", err);
         router.push("/");
       })
       .finally(() => setLoading(false));
-  }, [params.id, router]);
+  }, [id, router]);
 
   const handleTitleChange = async (title: string) => {
     if (!page) return;
@@ -34,7 +35,7 @@ export default function PageView({ params }: { params: { id: string } }) {
 
   return (
     <>
-      <Sidebar activePageId={params.id} onSelectPage={(id) => router.push(`/page/${id}`)} />
+      <Sidebar activePageId={id} onSelectPage={(pageId) => router.push(`/page/${pageId}`)} />
       <main className="flex-1 overflow-y-auto">
         {loading ? (
           <div className="h-full flex items-center justify-center">
