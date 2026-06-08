@@ -27,8 +27,7 @@ describe("Pages API", () => {
   });
 
   it("GET /api/pages — listet alle Pages", async () => {
-    const req = new NextRequest("http://localhost:3000/api/pages");
-    const res = await listPages(req);
+    const res = await listPages();
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(Array.isArray(body)).toBe(true);
@@ -37,7 +36,7 @@ describe("Pages API", () => {
 
   it("GET /api/pages/[id] — gibt Page + Blocks zurück", async () => {
     const req = new NextRequest(`http://localhost:3000/api/pages/${pageId}`);
-    const res = await getPage(req, { params: { id: pageId } });
+    const res = await getPage(req, { params: Promise.resolve({ id: pageId }) });
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.page.title).toBe("Test Page");
@@ -52,7 +51,7 @@ describe("Pages API", () => {
       body: JSON.stringify({ title: "Updated" }),
     });
 
-    const res = await updatePage(req, { params: { id: pageId } });
+    const res = await updatePage(req, { params: Promise.resolve({ id: pageId }) });
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.title).toBe("Updated");
@@ -60,7 +59,7 @@ describe("Pages API", () => {
 
   it("GET /api/pages/[id] — 404 für nicht-existente Page", async () => {
     const req = new NextRequest("http://localhost:3000/api/pages/nonexistent");
-    const res = await getPage(req, { params: { id: "nonexistent" } });
+    const res = await getPage(req, { params: Promise.resolve({ id: "nonexistent" }) });
     expect(res.status).toBe(404);
   });
 
@@ -68,11 +67,11 @@ describe("Pages API", () => {
     const delReq = new NextRequest(`http://localhost:3000/api/pages/${pageId}`, {
       method: "DELETE",
     });
-    const delRes = await deletePage(delReq, { params: { id: pageId } });
+    const delRes = await deletePage(delReq, { params: Promise.resolve({ id: pageId }) });
     expect(delRes.status).toBe(200);
 
     const getReq = new NextRequest(`http://localhost:3000/api/pages/${pageId}`);
-    const getRes = await getPage(getReq, { params: { id: pageId } });
+    const getRes = await getPage(getReq, { params: Promise.resolve({ id: pageId }) });
     expect(getRes.status).toBe(404);
   });
 });

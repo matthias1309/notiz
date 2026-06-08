@@ -54,7 +54,7 @@ describe("Blocks API", () => {
       }),
     });
 
-    const res = await updateBlock(req, { params: { id: blockId } });
+    const res = await updateBlock(req, { params: Promise.resolve({ id: blockId }) });
     expect(res.status).toBe(200);
     const body = await res.json();
     const parsed = JSON.parse(body.content);
@@ -65,7 +65,7 @@ describe("Blocks API", () => {
     const delReq = new NextRequest(`http://localhost:3000/api/blocks/${blockId}`, {
       method: "DELETE",
     });
-    const delRes = await deleteBlock(delReq, { params: { id: blockId } });
+    const delRes = await deleteBlock(delReq, { params: Promise.resolve({ id: blockId }) });
     expect(delRes.status).toBe(200);
 
     const putReq = new NextRequest(`http://localhost:3000/api/blocks/${blockId}`, {
@@ -73,7 +73,7 @@ describe("Blocks API", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: "{}" }),
     });
-    const putRes = await updateBlock(putReq, { params: { id: blockId } });
+    const putRes = await updateBlock(putReq, { params: Promise.resolve({ id: blockId }) });
     expect(putRes.status).toBe(404);
   });
 

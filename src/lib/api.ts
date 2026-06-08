@@ -31,10 +31,7 @@ export function updatePage(id: string, data: Partial<Page>): Promise<Page> {
 }
 
 export async function deletePage(id: string): Promise<void> {
-  const res = await fetch(`${BASE}/api/pages/${id}`, { method: "DELETE" });
-  if (!res.ok) {
-    throw new Error(`API ${res.status}: ${res.statusText}`);
-  }
+  await request(`${BASE}/api/pages/${id}`, { method: "DELETE" });
 }
 
 export function movePage(
@@ -52,38 +49,12 @@ export function fetchPage(id: string): Promise<{ page: Page; blocks: Block[] }> 
   return request(`${BASE}/api/pages/${id}`);
 }
 
-export function createBlock(data: Partial<Block>): Promise<Block> {
-  return request(`${BASE}/api/blocks`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-}
-
 export function updateBlock(id: string, data: Partial<Block>): Promise<Block> {
   return request(`${BASE}/api/blocks/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-}
-
-export async function deleteBlock(id: string): Promise<void> {
-  const res = await fetch(`${BASE}/api/blocks/${id}`, { method: "DELETE" });
-  if (!res.ok) {
-    throw new Error(`API ${res.status}: ${res.statusText}`);
-  }
-}
-
-export async function reorderBlocks(blocks: { id: string; order: number }[]): Promise<void> {
-  const res = await fetch(`${BASE}/api/blocks/reorder`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ blocks }),
-  });
-  if (!res.ok) {
-    throw new Error(`API ${res.status}: ${res.statusText}`);
-  }
 }
 
 export function search(

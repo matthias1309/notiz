@@ -1,32 +1,12 @@
-const initSqlJs = require("sql.js");
-const { drizzle } = require("drizzle-orm/sql-js");
-const { sqliteTable, text, integer } = require("drizzle-orm/sqlite-core");
+import initSqlJs from "sql.js";
+import { drizzle } from "drizzle-orm/sql-js";
+import * as schema from "@/db/schema";
 
 let SQL = null;
 let initPromise = initSqlJs().then((s) => { SQL = s; });
 
-module.exports = async function createMockDb() {
+export default async function createMockDb() {
   if (!SQL) await initPromise;
-  const pages = sqliteTable("pages", {
-    id: text("id").primaryKey(),
-    title: text("title").notNull().default("Untitled"),
-    icon: text("icon"),
-    parentId: text("parent_id"),
-    order: integer("order").notNull().default(0),
-    createdAt: text("created_at").notNull(),
-    updatedAt: text("updated_at").notNull(),
-  });
-
-  const blocks = sqliteTable("blocks", {
-    id: text("id").primaryKey(),
-    pageId: text("page_id").notNull(),
-    type: text("type").notNull().default("paragraph"),
-    content: text("content").notNull().default("{}"),
-    order: integer("order").notNull().default(0),
-    createdAt: text("created_at").notNull(),
-    updatedAt: text("updated_at").notNull(),
-  });
-
   const sqlite = new SQL.Database();
   sqlite.run("PRAGMA foreign_keys = ON");
 
@@ -54,9 +34,9 @@ module.exports = async function createMockDb() {
   `);
 
   return {
-    db: drizzle(sqlite, { schema: { pages, blocks } }),
-    schema: { pages, blocks },
+    db: drizzle(sqlite, { schema }),
+    schema,
     ensureDb: async () => {},
     saveDb: () => {},
   };
-};
+}
