@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { search } from "@/lib/api";
 import { Page, Block } from "@/lib/types";
-import { FileText, Search as SearchIcon, X } from "lucide-react";
+import { FileText, Type, Search as SearchIcon, X } from "lucide-react";
 
 type SearchDialogProps = {
   onClose: () => void;
@@ -108,7 +108,11 @@ export default function SearchDialog({ onClose, onSelectPage }: SearchDialogProp
               }`}
               onClick={() => navigateTo(result)}
             >
-              <FileText size={14} className="text-[var(--text-secondary)] shrink-0" />
+              {result.type === "page" ? (
+                <FileText size={14} className="text-[var(--text-secondary)] shrink-0" />
+              ) : (
+                <Type size={14} className="text-[var(--text-secondary)] shrink-0" />
+              )}
               <span className="truncate">
                 {result.label}
               </span>
