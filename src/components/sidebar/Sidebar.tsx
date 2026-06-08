@@ -12,7 +12,6 @@ import {
 import {
   SortableContext,
   verticalListSortingStrategy,
-  arrayMove,
 } from "@dnd-kit/sortable";
 import { Page } from "@/lib/types";
 import { fetchPages, createPage, deletePage, movePage } from "@/lib/api";
@@ -77,11 +76,14 @@ export default function Sidebar({ activePageId, onSelectPage }: SidebarProps) {
 
     if (oldIndex === -1 || newIndex === -1) return;
 
-    const reordered = arrayMove(siblings, oldIndex, newIndex);
+    const reordered = [...siblings];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
     setPages((prev) =>
       prev.map((p) => {
-        const updated = reordered.find((r) => r.id === p.id);
-        return updated ? { ...p, order: updated.order } : p;
+        const idx = reordered.findIndex((r) => r.id === p.id);
+        return idx !== -1 ? { ...p, order: idx } : p;
       })
     );
 

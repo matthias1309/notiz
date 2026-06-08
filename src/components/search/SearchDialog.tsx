@@ -23,8 +23,6 @@ export default function SearchDialog({ onClose, onSelectPage }: SearchDialogProp
 
   useEffect(() => {
     if (!query.trim()) {
-      setPages([]);
-      setBlocks([]);
       return;
     }
 

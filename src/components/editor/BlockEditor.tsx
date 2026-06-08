@@ -15,7 +15,10 @@ type BlockEditorProps = {
 
 export default function BlockEditor({ blocks }: BlockEditorProps) {
   const blocksRef = useRef(blocks);
-  blocksRef.current = blocks;
+
+  useEffect(() => {
+    blocksRef.current = blocks;
+  }, [blocks]);
 
   const slashItems: SlashCommandItem[] = [
     {

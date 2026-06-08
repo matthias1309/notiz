@@ -7,17 +7,18 @@ import { resolveParentId } from "@/lib/db-utils";
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   await ensureDb();
+  const { id } = await params;
   const body = await request.json();
-  const existing = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
+  const existing = db.select().from(schema.pages).where(eq(schema.pages.id, id)).get();
 
   if (!existing) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
   }
 
-  const parentId = resolveParentId(body.parentId ?? null);
+  const parentId = await resolveParentId(body.parentId ?? null);
 
   db.update(schema.pages)
     .set({
@@ -25,11 +26,11 @@ export async function PUT(
       order: body.order ?? existing.order,
       updatedAt: new Date().toISOString(),
     })
-    .where(eq(schema.pages.id, params.id))
+    .where(eq(schema.pages.id, id))
     .run();
 
   saveDb();
 
-  const updated = db.select().from(schema.pages).where(eq(schema.pages.id, params.id)).get();
+  const updated = db.select().from(schema.pages).where(eq(schema.pages.id, id)).get();
   return NextResponse.json(updated);
 }
